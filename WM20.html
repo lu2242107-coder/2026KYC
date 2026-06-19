@@ -1,0 +1,219 @@
+﻿import React, { useState, useMemo } from 'react';
+import { Search, ChevronRight, FileText, Target, ShieldAlert, Users, TrendingUp, HelpCircle } from 'lucide-react';
+
+// === 步驟一：建置「資料金庫」(提煉 PDF 精華) ===
+const appData = [
+  {
+    category: "資格與規範",
+    icon: <Users className="w-5 h-5 text-blue-500" />,
+    title: "1. 高資產客戶門檻與資格",
+    points: [
+      "資產門檻：提供等值新臺幣 1 億元以上之可投資資產淨值（扣除質借）及保險價值。",
+      "本行資產：於本行有 3,000 萬資產，並聲明總計達 1 億元。",
+      "風險認知：需完成投資風險認知錄音（或書面確認），不適用金融消費者保護法。",
+      "效期控管：屆滿1年需覆審財力；屆滿2年需重新徵提變動文件。"
+    ]
+  },
+  {
+    category: "資格與規範",
+    icon: <Target className="w-5 h-5 text-indigo-500" />,
+    title: "2. 淨值計算案例 (扣除質借)",
+    points: [
+      "【不符資格】本行有 1.5 億台積電，拿去質借 6,000 萬買房 ➔ 淨值 9,000 萬。",
+      "【符合資格】本行有 1.2 億基金，質借 4,000 萬後「存入本行活存」 ➔ 總資產 1.6 億 - 質借 4,000 萬 = 淨值 1.2 億。",
+      "【跨行質借】本行定存 1.1 億，拿去他行質借 5,000 萬 ➔ 若本行無紀錄計為 1.1 億 (若客戶提供佐證則需扣除)。"
+    ]
+  },
+  {
+    category: "申請流程",
+    icon: <FileText className="w-5 h-5 text-teal-500" />,
+    title: "3. 身分作業與審查流程",
+    points: [
+      "財力證明時效：須為申請日前「三個月內」或為最近一期。",
+      "法人加嚴：須提供最近一期經「會計師查核或核閱」且總資產超 1 億之財報。",
+      "審核五關卡：理專(KYC) ➔ 分行主管(核准) ➔ 分行作業(洗防建檔) ➔ 分行金服主管(覆核) ➔ 總行專責單位(風險加分/最終核准)。",
+      "高齡防護：65-74歲首次或75歲以上逐次申請，需區總監或區業務主管評估。"
+    ]
+  },
+  {
+    category: "專業知識",
+    icon: <HelpCircle className="w-5 h-5 text-purple-500" />,
+    title: "4. 專業知識與交易經驗測驗",
+    points: [
+      "自然人：共 10 題，需答對 8 題(含)以上。",
+      "法人：共 12 題，需答對 10 題(含)以上。",
+      "重點觀念：積極型客戶股票比重應大於債券；二倍槓桿ETF不適合長期持有(波動耗損)；私募股權流動性低(8-12年)。",
+      "續約免測：自然人PI身分未過期免重測；法人則須重新辦理。"
+    ]
+  },
+  {
+    category: "投組適配",
+    icon: <TrendingUp className="w-5 h-5 text-rose-500" />,
+    title: "5. 交易前檢核：風險與集中度",
+    points: [
+      "兩階段檢核：第一階段檢核整體風險上限；第二階段檢核「集中度」。",
+      "風險分數：商品依 RR1~RR6(特) 賦予 1~6 分。保守型上限 1.1 分；積極型上限 5.6 分。",
+      "集中度門檻：單一商品 20% / 單一發行機構 20%。",
+      "特定商品集中度：依風險屬性遞增 (保守型 0% ➔ 積極型 40%)。",
+      "攔截機制：超標需「警示提醒」取得客戶同意；特例需專責主管「例外核准」。"
+    ]
+  },
+  {
+    category: "投組適配",
+    icon: <ShieldAlert className="w-5 h-5 text-amber-500" />,
+    title: "6. 交易後監控與跌價提醒",
+    points: [
+      "停損關懷門檻：股票 -20%、固定收益 -10%、基金 -15%、結構型商品 -20%。",
+      "理專行動：觸及跌價門檻時，及時通知客戶並留存紀錄，同時向分行經理回報。",
+      "專責單位行動：每月檢視，遇重大事件(如匯率5天下跌10%、VIX>30)啟動全行策略調整。",
+      "定期檢視：理專需每年檢視適合度，每季檢視商品集中度。"
+    ]
+  },
+  {
+    category: "財富來源",
+    icon: <Search className="w-5 h-5 text-emerald-500" />,
+    title: "7. 財富與資金來源審查 (AML)",
+    points: [
+      "核心精神：確認從「第一桶金」到「當下大額財富」的合理與合法性。",
+      "查調工具：稅務入口網、商工登記、公開資訊觀測站(股權)、地政雲(不動產)。",
+      "紅旗警訊(Red Flag)：40歲客戶年薪200萬，但總資產達1.6億？需查核是否為家族企業大股東或獨立董事，並要求佐證。",
+      "防拆單檢視：檢視近 6-12 個月存摺，確認有無頻繁小額匯入後一次性大額轉出。"
+    ]
+  }
+];
+
+const categories = ["全部", "資格與規範", "申請流程", "專業知識", "投組適配", "財富來源"];
+
+export default function App() {
+  // === 步驟二：打造「即時雷達」(狀態管理) ===
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeTab, setActiveTab] = useState('全部');
+
+  // 即時篩選引擎：只要打字，立刻過濾
+  const filteredData = useMemo(() => {
+    return appData.filter(item => {
+      // 搜尋條件：標題或內文包含關鍵字
+      const matchesSearch = 
+        item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.points.some(p => p.toLowerCase().includes(searchTerm.toLowerCase()));
+      
+      // 頁籤條件：符合當前分類
+      const matchesTab = activeTab === '全部' || item.category === activeTab;
+
+      return matchesSearch && matchesTab;
+    });
+  }, [searchTerm, activeTab]);
+
+  // === 步驟三：精雕「頂級門面」(UI 渲染) ===
+  return (
+    // 強制套用微軟正黑體，背景使用極輕的灰白底色，突顯質感
+    <div 
+      className="min-h-screen bg-slate-50 text-slate-800 pb-20" 
+      style={{ fontFamily: "'Microsoft JhengHei', '微軟正黑體', sans-serif" }}
+    >
+      {/* 頂部導航與搜尋框 (Sticky 懸浮置頂) */}
+      <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div className="px-4 pt-5 pb-3">
+          <h1 className="text-2xl font-bold text-slate-800 mb-4 flex items-center">
+            <span className="bg-gradient-to-r from-blue-600 to-teal-500 bg-clip-text text-transparent">
+              WM2.0
+            </span>
+            <span className="ml-2">戰情室</span>
+          </h1>
+          
+          {/* 搜尋框：輕量化圓角設計 */}
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search className="h-5 w-5 text-slate-400" />
+            </div>
+            <input
+              type="text"
+              className="block w-full pl-10 pr-3 py-3 border-none rounded-2xl bg-slate-100 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition-all shadow-inner"
+              placeholder="搜尋關鍵字... (如: 質借, 高齡, 資金來源)"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* 橫向滑動頁籤 */}
+        <div className="flex overflow-x-auto hide-scrollbar px-4 pb-2 space-x-2">
+          {categories.map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition-all ${
+                activeTab === tab
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-white text-slate-500 border border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 主內容區：懸浮式卡片 */}
+      <div className="p-4 space-y-4">
+        {filteredData.length > 0 ? (
+          filteredData.map((item, index) => (
+            <div 
+              key={index} 
+              // 輕漸層圓角卡片設計：捨棄深藍，改用柔和白至微藍的漸層
+              className="bg-gradient-to-br from-white to-blue-50/50 rounded-2xl p-5 shadow-sm border border-white hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1"
+            >
+              <div className="flex items-center mb-3">
+                <div className="p-2 bg-white rounded-xl shadow-sm mr-3">
+                  {item.icon}
+                </div>
+                <h2 className="text-lg font-bold text-slate-800 leading-tight">
+                  {item.title}
+                </h2>
+              </div>
+              
+              <ul className="space-y-2 mt-4">
+                {item.points.map((point, idx) => (
+                  <li key={idx} className="flex items-start">
+                    <ChevronRight className="w-5 h-5 text-blue-400 mr-1 flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-600 text-base leading-relaxed">
+                      {/* 如果有搜尋詞，我們可以用簡單的高亮，但為了保持程式輕量易讀，這裡使用原生呈現 */}
+                      {point}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              
+              {/* 底部標籤 */}
+              <div className="mt-4 pt-3 border-t border-blue-100/50 flex justify-end">
+                <span className="inline-block px-3 py-1 bg-white text-xs font-bold text-blue-500 rounded-full shadow-sm border border-blue-50">
+                  {item.category}
+                </span>
+              </div>
+            </div>
+          ))
+        ) : (
+          /* 查無資料時的友善提示 */
+          <div className="text-center py-16">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4">
+              <Search className="w-8 h-8 text-slate-400" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-700">找不到相關資料</h3>
+            <p className="text-slate-500 mt-2">換個關鍵字試試看吧！經理！</p>
+          </div>
+        )}
+      </div>
+
+      {/* 隱藏滾動條的簡易 CSS (針對行動端體驗) */}
+      <style dangerouslySetInnerHTML={{__html: `
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .hide-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}} />
+    </div>
+  );
+}
